@@ -1,4 +1,4 @@
-import { normalizePath, Platform, TFolder, type App, type TFile } from "obsidian";
+import { normalizePath, TFolder, type App, type TFile } from "obsidian";
 import { destinationIsTaken, nextFreePath } from "./path-occupancy";
 import type { ConsistentAttachmentsSettings } from "./types";
 
@@ -50,8 +50,6 @@ function siblingsInFolder(app: App, candidate: string): { path: string; name: st
 }
 
 export function nextAvailablePath(app: App, desiredPath: string, ignorePath?: string): string {
-	// The vault index is case-sensitive. Windows and macOS (including iOS) are not.
-	const caseInsensitive = Platform.isWin || Platform.isMacOS;
 	const ignored = ignorePath ? normalizePath(ignorePath) : undefined;
 	return nextFreePath(desiredPath, (candidate) => {
 		const existing = app.vault.getAbstractFileByPath(candidate);
@@ -59,8 +57,8 @@ export function nextAvailablePath(app: App, desiredPath: string, ignorePath?: st
 		return destinationIsTaken(
 			candidate,
 			exactPath,
-			exactPath || !caseInsensitive ? [] : siblingsInFolder(app, candidate),
-			{ caseInsensitive, ignorePath: ignored }
+			exactPath ? [] : siblingsInFolder(app, candidate),
+			ignored
 		);
 	});
 }

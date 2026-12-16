@@ -88,7 +88,7 @@ When another note also references the same attachment, the plugin applies your c
 
 ## Conflict handling
 
-The plugin never overwrites existing files. If a destination filename already exists, it appends a numeric suffix. On Windows and macOS, names that differ only by letter case count as the same file (`image.png` and `Image.png`):
+The plugin never overwrites existing files. If a destination filename already exists, it appends a numeric suffix. Names that differ only by letter case count as the same file on every operating system (`image.png` and `Image.png`), so a synced vault gets the same result whichever device runs the move:
 - `image.png`
 - `image-1.png`
 - `image-2.png`

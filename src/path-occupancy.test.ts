@@ -10,40 +10,25 @@ const windowsFolder: VaultPathEntry[] = [
 
 function takenOn(
 	siblings: readonly VaultPathEntry[],
-	caseInsensitive: boolean,
 	ignorePath?: string
 ): (candidate: string) => boolean {
 	return (candidate) => {
 		const exact = siblings.find((entry) => entry.path === candidate)?.path ?? null;
-		return destinationIsTaken(candidate, exact, siblings, { caseInsensitive, ignorePath });
+		return destinationIsTaken(candidate, exact, siblings, ignorePath);
 	};
 }
 
 describe("destinationIsTaken", () => {
-	it("treats a different-case sibling as occupied on a case-insensitive filesystem", () => {
+	it("treats a different-case sibling as occupied", () => {
 		assert.equal(
-			destinationIsTaken("ComFyUi/附件资源/image.png", null, windowsFolder, {
-				caseInsensitive: true,
-			}),
+			destinationIsTaken("ComFyUi/附件资源/image.png", null, windowsFolder),
 			true
-		);
-	});
-
-	it("leaves different-case names free on a case-sensitive filesystem", () => {
-		assert.equal(
-			destinationIsTaken("ComFyUi/附件资源/image.png", null, windowsFolder, {
-				caseInsensitive: false,
-			}),
-			false
 		);
 	});
 
 	it("does not treat the file being renamed as a collision with itself", () => {
 		assert.equal(
-			destinationIsTaken("dir/image.png", null, [{ path: "dir/Image.png", name: "Image.png" }], {
-				caseInsensitive: true,
-				ignorePath: "dir/Image.png",
-			}),
+			destinationIsTaken("dir/image.png", null, [{ path: "dir/Image.png", name: "Image.png" }], "dir/Image.png"),
 			false
 		);
 	});
@@ -51,7 +36,7 @@ describe("destinationIsTaken", () => {
 
 describe("nextFreePath", () => {
 	it("appends a numeric suffix when the name collides only by case", () => {
-		const taken = takenOn(windowsFolder, true);
+		const taken = takenOn(windowsFolder);
 		assert.equal(nextFreePath("ComFyUi/附件资源/image.png", taken), "ComFyUi/附件资源/image-2.png");
 		assert.equal(
 			nextFreePath("ComFyUi/附件资源/image 1.png", taken),
@@ -61,14 +46,14 @@ describe("nextFreePath", () => {
 
 	it("keeps the original name when nothing occupies it", () => {
 		assert.equal(
-			nextFreePath("ComFyUi/附件资源/other.png", takenOn(windowsFolder, true)),
+			nextFreePath("ComFyUi/附件资源/other.png", takenOn(windowsFolder)),
 			"ComFyUi/附件资源/other.png"
 		);
 	});
 
-	it("keeps an exact-case suffix when the filesystem is case-sensitive", () => {
+	it("suffixes a case-only clash the same way an exact clash is suffixed", () => {
 		const siblings: VaultPathEntry[] = [{ path: "dir/image.png", name: "image.png" }];
-		assert.equal(nextFreePath("dir/Image.png", takenOn(siblings, false)), "dir/Image.png");
-		assert.equal(nextFreePath("dir/image.png", takenOn(siblings, false)), "dir/image-1.png");
+		assert.equal(nextFreePath("dir/Image.png", takenOn(siblings)), "dir/Image-1.png");
+		assert.equal(nextFreePath("dir/image.png", takenOn(siblings)), "dir/image-1.png");
 	});
 });
