@@ -34,6 +34,8 @@ export default tseslint.config(
 	{
 		files: ["**/*.test.ts"],
 		rules: {
+			// node:test's describe/it return promises the runner owns.
+			"@typescript-eslint/no-floating-promises": "off",
 			"obsidianmd/no-nodejs-modules": "off",
 			"obsidianmd/no-unsupported-api": "off",
 			"obsidianmd/prefer-create-el": "off",
