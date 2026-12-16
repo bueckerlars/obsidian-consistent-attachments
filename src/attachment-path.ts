@@ -1,4 +1,5 @@
-import { normalizePath, type App, type TFile } from "obsidian";
+import { normalizePath, TFolder, type App, type TFile } from "obsidian";
+import { destinationIsTaken, nextFreePath } from "./path-occupancy";
 import type { ConsistentAttachmentsSettings } from "./types";
 
 export interface ComputeTargetPathOptions {
@@ -36,21 +37,30 @@ export function resolveObsidianAttachmentFolder(app: App, note: TFile): string {
 	return normalizePath(config);
 }
 
-export function nextAvailablePath(app: App, desiredPath: string): string {
-	if (!app.vault.getAbstractFileByPath(desiredPath)) {
-		return desiredPath;
+function siblingsInFolder(app: App, candidate: string): { path: string; name: string }[] {
+	const folderPath = pathDirname(candidate);
+	const folder = folderPath ? app.vault.getAbstractFileByPath(folderPath) : app.vault.getRoot();
+	if (!(folder instanceof TFolder)) {
+		return [];
 	}
-	const extIndex = desiredPath.lastIndexOf(".");
-	const base = extIndex >= 0 ? desiredPath.slice(0, extIndex) : desiredPath;
-	const ext = extIndex >= 0 ? desiredPath.slice(extIndex) : "";
-	let index = 1;
-	while (true) {
-		const candidate = `${base}-${index}${ext}`;
-		if (!app.vault.getAbstractFileByPath(candidate)) {
-			return candidate;
-		}
-		index += 1;
-	}
+	return folder.children.map((child) => ({
+		path: normalizePath(child.path),
+		name: child.name,
+	}));
+}
+
+export function nextAvailablePath(app: App, desiredPath: string, ignorePath?: string): string {
+	const ignored = ignorePath ? normalizePath(ignorePath) : undefined;
+	return nextFreePath(desiredPath, (candidate) => {
+		const existing = app.vault.getAbstractFileByPath(candidate);
+		const exactPath = existing ? normalizePath(existing.path) : null;
+		return destinationIsTaken(
+			candidate,
+			exactPath,
+			exactPath ? [] : siblingsInFolder(app, candidate),
+			ignored
+		);
+	});
 }
 
 function pathDirname(filePath: string): string {

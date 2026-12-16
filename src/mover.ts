@@ -90,7 +90,11 @@ export async function moveOrCopyAttachmentsForNote(
 				continue;
 			}
 
-			const targetPath = nextAvailablePath(context.app, preferredPath);
+			const targetPath = nextAvailablePath(
+				context.app,
+				preferredPath,
+				decision.shouldCopy ? undefined : attachment.path
+			);
 			await ensureFolderExists(context.app, targetPath);
 
 			if (decision.shouldCopy) {
